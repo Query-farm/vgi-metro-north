@@ -1,0 +1,156 @@
+{
+  "status": "passed",
+  "engine": "duckdb",
+  "engine_version": "2.0.1",
+  "worker": [
+    "/var/folders/5z/17gt9js944s7smk125j23jr80000gn/T/vgi-metro-north-verify-9x6gtfgi/standalone/vgi-metro-north-worker"
+  ],
+  "attach_sql": "ATTACH 'metro_north' AS \"metro_north\" (TYPE vgi, LOCATION '/var/folders/5z/17gt9js944s7smk125j23jr80000gn/T/vgi-metro-north-verify-9x6gtfgi/standalone/vgi-metro-north-worker');",
+  "checks": [
+    {
+      "name": "metro_north: feed directory",
+      "sql": "SELECT count(*) FROM metro_north.main.feeds",
+      "status": "passed",
+      "rows": [
+        [
+          3
+        ]
+      ],
+      "columns": [
+        "count_star()"
+      ]
+    },
+    {
+      "name": "metro_north: stops",
+      "sql": "SELECT stop_id,stop_name,stop_lat FROM metro_north.main.stops('metro_north',source := 'test/fixtures/schedule.zip') WHERE stop_id='001'",
+      "status": "passed",
+      "rows": [
+        [
+          "001",
+          "Grand Central, Main",
+          40.75
+        ]
+      ],
+      "columns": [
+        "stop_id",
+        "stop_name",
+        "stop_lat"
+      ]
+    },
+    {
+      "name": "metro_north: schedule batches",
+      "sql": "SELECT count(*),max(stop_sequence),min(arrival_time) FROM metro_north.main.stop_times('metro_north',source := 'test/fixtures/schedule.zip')",
+      "status": "passed",
+      "rows": [
+        [
+          5005,
+          5005,
+          "25:10:00"
+        ]
+      ],
+      "columns": [
+        "count_star()",
+        "max(stop_sequence)",
+        "min(arrival_time)"
+      ]
+    },
+    {
+      "name": "metro_north: unknown and zero",
+      "sql": "SELECT arrival_time,arrival_delay,departure_time,departure_delay FROM metro_north.main.arrivals('metro_north_realtime',source := 'test/fixtures/realtime.pb',stop_id := '001')",
+      "status": "passed",
+      "rows": [
+        [
+          1796580060,
+          0,
+          null,
+          -30
+        ]
+      ],
+      "columns": [
+        "arrival_time",
+        "arrival_delay",
+        "departure_time",
+        "departure_delay"
+      ]
+    },
+    {
+      "name": "metro_north: realtime batches",
+      "sql": "SELECT count(*),max(stop_sequence) FROM metro_north.main.arrivals('metro_north_realtime',source := 'test/fixtures/large.pb')",
+      "status": "passed",
+      "rows": [
+        [
+          5005,
+          5005
+        ]
+      ],
+      "columns": [
+        "count_star()",
+        "max(stop_sequence)"
+      ]
+    },
+    {
+      "name": "metro_north: cancellation",
+      "sql": "SELECT trip_id,trip_relationship,stop_update_count FROM metro_north.main.trip_updates('metro_north_realtime',source := 'test/fixtures/realtime.pb',trip_id := '0008')",
+      "status": "passed",
+      "rows": [
+        [
+          "0008",
+          "CANCELED",
+          0
+        ]
+      ],
+      "columns": [
+        "trip_id",
+        "trip_relationship",
+        "stop_update_count"
+      ]
+    },
+    {
+      "name": "metro_north: empty feed",
+      "sql": "SELECT count(*) FROM metro_north.main.arrivals('metro_north_realtime',source := 'test/fixtures/empty.pb')",
+      "status": "passed",
+      "rows": [
+        [
+          0
+        ]
+      ],
+      "columns": [
+        "count_star()"
+      ]
+    },
+    {
+      "name": "metro_north: missing position",
+      "sql": "SELECT vehicle_id,latitude,longitude FROM metro_north.main.vehicles('metro_north_realtime',source := 'test/fixtures/realtime.pb') WHERE vehicle_id='V2'",
+      "status": "passed",
+      "rows": [
+        [
+          "V2",
+          null,
+          null
+        ]
+      ],
+      "columns": [
+        "vehicle_id",
+        "latitude",
+        "longitude"
+      ]
+    },
+    {
+      "name": "metro_north: alerts",
+      "sql": "SELECT header_text FROM metro_north.main.alerts('metro_north_alerts',source := 'test/fixtures/realtime.pb')",
+      "status": "passed",
+      "rows": [
+        [
+          "Track work"
+        ]
+      ],
+      "columns": [
+        "header_text"
+      ]
+    }
+  ],
+  "extension_version": "a94777f6cb",
+  "extension_repository": "query_farm",
+  "platform": "osx_arm64",
+  "elapsed_seconds": 1.692
+}

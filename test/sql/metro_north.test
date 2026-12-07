@@ -1,0 +1,131 @@
+# Offline GTFS and GTFS-Realtime assertions for metro_north; stdio, launch, and HTTP.
+require vgi
+
+statement ok
+LOAD json;
+
+require-env METRO_NORTH_WORKER
+
+require-env TRANSIT_FIXTURE
+
+statement ok
+ATTACH 'metro_north' (TYPE vgi, LOCATION '{METRO_NORTH_WORKER}');
+
+query I
+SELECT count(*) > 0 FROM metro_north.main.feeds;
+----
+true
+
+query TTI
+SELECT stop_id, stop_name, stop_lat IS NULL FROM metro_north.main.stops('metro_north') WHERE stop_id = '001';
+----
+001	Grand Central, Main	false
+
+query II
+SELECT count(*), max(stop_sequence) FROM metro_north.main.stop_times('metro_north');
+----
+5005	5005
+
+query TT
+SELECT min(arrival_time), max(departure_time) FROM metro_north.main.stop_times('metro_north');
+----
+25:10:00	25:11:00
+
+query I
+SELECT count(*) FROM metro_north.main.stop_times('metro_north', trip_id := 'missing');
+----
+0
+
+query I
+SELECT count(*) FROM metro_north.main.calendar('metro_north', source := '{TRANSIT_FIXTURE}/data.zip');
+----
+0
+
+query TTI
+SELECT service_id, date, exception_type FROM metro_north.main.calendar_dates('metro_north', source := '{TRANSIT_FIXTURE}/data.zip') ORDER BY date;
+----
+WK	20261206	1
+WK	20261207	2
+
+query TT
+SELECT agency_id, agency_timezone FROM metro_north.main.agencies('metro_north', source := '{TRANSIT_FIXTURE}/data.zip');
+----
+A	America/New_York
+
+query TTI
+SELECT t.trip_id, r.route_short_name, t.direction_id FROM metro_north.main.trips('metro_north', source := '{TRANSIT_FIXTURE}/data.zip', route_id := 'R1') t JOIN metro_north.main.routes('metro_north', source := '{TRANSIT_FIXTURE}/data.zip') r USING (agency, dataset_id, route_id) ORDER BY t.trip_id;
+----
+0007	1	0
+0008	1	1
+
+query TIIIII
+SELECT stop_id, arrival_time, arrival_delay, departure_time, departure_delay, direction_id FROM metro_north.main.arrivals('metro_north_realtime') WHERE stop_id = '001';
+----
+001	1796580060	0	NULL	-30	0
+
+query TTTI
+SELECT trip_id, stop_id, stop_relationship, arrival_time FROM metro_north.main.arrivals('metro_north_realtime') WHERE stop_id = '002';
+----
+0007	002	SKIPPED	NULL
+
+query TTI
+SELECT trip_id, trip_relationship, stop_update_count FROM metro_north.main.trip_updates('metro_north_realtime', trip_id := '0008');
+----
+0008	CANCELED	0
+
+query II
+SELECT count(*), max(stop_sequence) FROM metro_north.main.arrivals('metro_north_realtime', source := '{TRANSIT_FIXTURE}/large.pb');
+----
+5005	5005
+
+query I
+SELECT count(*) FROM metro_north.main.arrivals('metro_north_realtime', source := '{TRANSIT_FIXTURE}/empty.pb');
+----
+0
+
+query I
+SELECT count(*) FROM metro_north.main.arrivals('metro_north_realtime', source := '{TRANSIT_FIXTURE}/data.pb', stop_id := 'unknown');
+----
+0
+
+query TIII
+SELECT vehicle_id, latitude IS NULL, longitude IS NULL, current_status IS NULL FROM metro_north.main.vehicles('metro_north_realtime', source := '{TRANSIT_FIXTURE}/data.pb') ORDER BY vehicle_id;
+----
+V1	false	false	true
+V2	true	true	true
+
+query TII
+SELECT header_text, json_array_length(informed_entities_json), json_array_length(active_periods_json) FROM metro_north.main.alerts('metro_north_alerts', source := '{TRANSIT_FIXTURE}/data.pb');
+----
+Track work	2	2
+
+statement error
+SELECT count(*) FROM metro_north.main.stops('unknown');
+----
+<REGEX>:.*
+
+statement error
+SELECT count(*) FROM metro_north.main.stops('metro_north_realtime');
+----
+<REGEX>:.*
+
+statement error
+SELECT count(*) FROM metro_north.main.stops('metro_north', source := NULL);
+----
+<REGEX>:.*
+
+statement error
+SELECT count(*) FROM metro_north.main.stops('metro_north', source := '{TRANSIT_FIXTURE}/bad');
+----
+HTTP 403
+
+statement error
+SELECT count(*) FROM metro_north.main.stops('metro_north', source := '{TRANSIT_FIXTURE}/html');
+----
+Expected a GTFS ZIP
+
+statement error
+SELECT count(*) FROM metro_north.main.stops('metro_north', source := 'ftp://example.com');
+----
+HTTP(S) URL or local file
+

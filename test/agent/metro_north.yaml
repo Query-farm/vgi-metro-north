@@ -1,0 +1,25 @@
+tasks:
+  - name: feeds
+    reference_sql: "SELECT feed_id, kind FROM metro_north.main.feeds ORDER BY feed_id"
+  - name: agencies
+    reference_sql: "SELECT agency_id, agency_name, agency_timezone FROM metro_north.main.agencies('metro_north') ORDER BY 1 LIMIT 20"
+  - name: stops
+    reference_sql: "SELECT stop_id, stop_name, stop_lat, stop_lon FROM metro_north.main.stops('metro_north') ORDER BY 1 LIMIT 20"
+  - name: routes
+    reference_sql: "SELECT route_id, route_short_name, route_long_name FROM metro_north.main.routes('metro_north') ORDER BY 1 LIMIT 20"
+  - name: trips
+    reference_sql: "SELECT trip_id, route_id, service_id, trip_headsign FROM metro_north.main.trips('metro_north') ORDER BY 1 LIMIT 20"
+  - name: stop_times
+    reference_sql: "SELECT trip_id, stop_id, stop_sequence, arrival_time FROM metro_north.main.stop_times('metro_north') ORDER BY 1 LIMIT 20"
+  - name: calendar
+    reference_sql: "SELECT count(*) AS service_calendars FROM metro_north.main.calendar('metro_north')"
+  - name: calendar_dates
+    reference_sql: "SELECT service_id, date, exception_type FROM metro_north.main.calendar_dates('metro_north') ORDER BY 1 LIMIT 20"
+  - name: trip_updates
+    reference_sql: "SELECT trip_id, route_id, trip_relationship, delay FROM metro_north.main.trip_updates('metro_north_realtime') ORDER BY 1 LIMIT 20"
+  - name: arrivals
+    reference_sql: "SELECT trip_id, stop_id, arrival_time, arrival_delay FROM metro_north.main.arrivals('metro_north_realtime') ORDER BY 1 LIMIT 20"
+  - name: vehicles
+    reference_sql: "SELECT vehicle_id, route_id, latitude, longitude FROM metro_north.main.vehicles('metro_north_realtime') ORDER BY 1 LIMIT 20"
+  - name: alerts
+    reference_sql: "SELECT entity_id, header_text, effect FROM metro_north.main.alerts('metro_north_alerts') ORDER BY 1 LIMIT 20"

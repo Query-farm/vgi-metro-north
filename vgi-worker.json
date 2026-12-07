@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "catalog": "metro_north",
+  "worker": [
+    "bin/vgi-metro-north-worker"
+  ],
+  "checks": [
+    {
+      "name": "metro_north: feed directory",
+      "sql": "SELECT count(*) FROM metro_north.main.feeds",
+      "rows": [
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: stops",
+      "sql": "SELECT stop_id,stop_name,stop_lat FROM metro_north.main.stops('metro_north',source := 'test/fixtures/schedule.zip') WHERE stop_id='001'",
+      "rows": [
+        [
+          "001",
+          "Grand Central, Main",
+          40.75
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: schedule batches",
+      "sql": "SELECT count(*),max(stop_sequence),min(arrival_time) FROM metro_north.main.stop_times('metro_north',source := 'test/fixtures/schedule.zip')",
+      "rows": [
+        [
+          5005,
+          5005,
+          "25:10:00"
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: unknown and zero",
+      "sql": "SELECT arrival_time,arrival_delay,departure_time,departure_delay FROM metro_north.main.arrivals('metro_north_realtime',source := 'test/fixtures/realtime.pb',stop_id := '001')",
+      "rows": [
+        [
+          1796580060,
+          0,
+          null,
+          -30
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: realtime batches",
+      "sql": "SELECT count(*),max(stop_sequence) FROM metro_north.main.arrivals('metro_north_realtime',source := 'test/fixtures/large.pb')",
+      "rows": [
+        [
+          5005,
+          5005
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: cancellation",
+      "sql": "SELECT trip_id,trip_relationship,stop_update_count FROM metro_north.main.trip_updates('metro_north_realtime',source := 'test/fixtures/realtime.pb',trip_id := '0008')",
+      "rows": [
+        [
+          "0008",
+          "CANCELED",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: empty feed",
+      "sql": "SELECT count(*) FROM metro_north.main.arrivals('metro_north_realtime',source := 'test/fixtures/empty.pb')",
+      "rows": [
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: missing position",
+      "sql": "SELECT vehicle_id,latitude,longitude FROM metro_north.main.vehicles('metro_north_realtime',source := 'test/fixtures/realtime.pb') WHERE vehicle_id='V2'",
+      "rows": [
+        [
+          "V2",
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "name": "metro_north: alerts",
+      "sql": "SELECT header_text FROM metro_north.main.alerts('metro_north_alerts',source := 'test/fixtures/realtime.pb')",
+      "rows": [
+        [
+          "Track work"
+        ]
+      ]
+    }
+  ]
+}

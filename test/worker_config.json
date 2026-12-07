@@ -1,0 +1,6 @@
+{
+  "repo": "vgi-metro-north",
+  "catalog": "metro_north",
+  "schedule": "metro_north",
+  "realtime": "metro_north_realtime"
+}
